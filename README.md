@@ -6,7 +6,7 @@
 
 <!-- visual:start -->
 <p align="center">
-  <img src="assets/readme/card.svg" alt="blinkcode-ai — An optical file-transfer PWA — compress a file into a File DNA container, paint it as SpectraCode colour matrices and recover it with a camera." width="100%">
+  <img src="assets/readme/card.svg" alt="blinkcode-ai: An optical file-transfer PWA - compress a file into a File DNA container, paint it as SpectraCode colour matrices and recover it with a camera." width="100%">
 </p>
 <!-- visual:end -->
 
