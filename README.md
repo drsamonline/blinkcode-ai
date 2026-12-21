@@ -210,3 +210,10 @@ the [PolyForm Noncommercial License 1.0.0](LICENSE).
 ## Credits
 
 Built by **Dr Sohil Momin** ([@drsamonline](https://github.com/drsamonline)).
+
+## Tests
+
+```
+node test-node.js
+29 passed, 0 failed
+```
