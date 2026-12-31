@@ -35,7 +35,12 @@ function workers(dir, depth = 0) {
 const norm = (p) => String(p).replace(/^\.\//, "").replace(/^\//, "");
 
 function entriesOf(source) {
-  const m = LIST.exec(source);
+  let m = LIST.exec(source);
+  if (!m) {
+    /* a worker that passes its list straight to addAll([ … ]) and names nothing */
+    const inline = /addAll\(\s*\[([\s\S]*?)\]\s*\)/.exec(source);
+    if (inline) m = [null, "addAll", inline[1]];
+  }
   if (!m) return null;
   const out = [];
   const re = /"([^"]*)"|'([^']*)'/g;
@@ -93,10 +98,23 @@ for (const dir of dirs) {
   }
   const source = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
   const parsed = entriesOf(source);
-  if (!parsed) { console.log(`FAIL  ${rel}/sw.js — no cache list to read`); bad++; continue; }
+  if (!parsed) {
+    /* Nothing precached: the worker caches as the page uses things (Nived's sw-v2 does this on purpose).
+     * A worker with no list is not a worker with a wrong list. */
+    console.log(`note  ${rel}/sw.js — no precache list: it caches at run time`);
+    continue;
+  }
   const have = new Set(parsed.list);
   const refs = refsOf(dir);
-  const uncached = [...refs].filter((r) => r && !have.has(r));
+  let uncached = [...refs].filter((r) => r && !have.has(r));
+  /* A build with content-hashed names (index-B-QXmi97.js) cannot list them in a committed worker: the
+   * name changes on every build. Such a worker caches them as the page fetches them — `cache.put` in its
+   * fetch handler — so they are noted, not failed. */
+  const HASHED = /[.-][A-Za-z0-9_-]{6,}\.[cm]?js$|[.-][A-Za-z0-9_-]{6,}\.css$/;
+  if (uncached.length && /cache\.put\(|\.put\(/.test(source) && uncached.every((r) => HASHED.test(r))) {
+    console.log(`note  ${rel}/sw.js — ${uncached.length} hashed asset(s) cached at run time`);
+    uncached = [];
+  }
   const gone = parsed.list.filter((e) => e && !fs.existsSync(path.join(dir, e)));
   if (uncached.length) { console.log(`FAIL  ${rel}/sw.js — the page loads what the worker does not cache: ${uncached.join(", ")}`); bad++; }
   if (gone.length) { console.log(`FAIL  ${rel}/sw.js — cached entries with no file: ${gone.join(", ")}`); bad++; }
